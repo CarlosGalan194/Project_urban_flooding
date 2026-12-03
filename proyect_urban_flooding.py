@@ -210,3 +210,28 @@ if __name__ == "__main__":
     template="plotly_white",
 )
     fig.show(renderer="vscode")
+
+def construir_matriz_lineal_A(k, frac_hacia_4=0.5):
+    """
+    Construye la matriz A del sistema lineal dV/dt = A*V + f(t):
+      A_ii = -k_i  (para nodos interiores; 0 para el sumidero final i=5)
+      A_ij =  k_j  si existe arista j -> i (ponderado si hay bifurcación en j=2)
+    """
+    k = np.asarray(k, dtype=float)
+    n = len(k)
+    A = np.zeros((n, n), dtype=float)
+
+    for j, i in ARISTAS:
+        if j == 2 and i == 3:
+            peso = frac_hacia_4
+        elif j == 2 and i == 4:
+            peso = 1.0 - frac_hacia_4
+        else:
+            peso = 1.0
+        A[i, j] = peso * k[j]
+
+    # Diagonal: -k_i para los nodos que descargan (0 a 4); nodo 5 (GAM) es sumidero
+    for i in range(n - 1):
+        A[i, i] = -k[i]
+
+    return A
